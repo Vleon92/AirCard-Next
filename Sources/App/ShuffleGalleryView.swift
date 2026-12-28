@@ -18,6 +18,7 @@ struct ShuffleGalleryView: View {
     @State private var importing = false
     @State private var preview: Preview?
     @State private var message: String?
+    @AppStorage(AutomaticShuffleSettings.targetKey) private var automaticTarget = ""
 
     private let limit = 30
 
@@ -62,6 +63,15 @@ struct ShuffleGalleryView: View {
                     Label(L("Shuffle card face"), systemImage: "shuffle")
                 }
                 .disabled(importing || model.busy || entries.count < 2 || card == nil)
+
+                Toggle(L("Enable Auto Shuffle shortcut for this card"), isOn: Binding(
+                    get: { automaticTarget == cardKey },
+                    set: { enabled in
+                        if enabled { automaticTarget = cardKey }
+                        else if automaticTarget == cardKey { automaticTarget = "" }
+                    }
+                ))
+                .disabled(importing || model.busy || (automaticTarget != cardKey && (entries.count < 2 || card == nil)))
 
                 if importing {
                     ProgressView(L("Importing designs…"))
