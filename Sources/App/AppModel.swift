@@ -28,6 +28,7 @@ final class LineCollector: @unchecked Sendable {
 
 @MainActor
 final class AppModel: ObservableObject {
+    static let shared = AppModel()
     @Published var cards: [WalletCard] = []
     @Published var backups: [BackupEntry] = []
     @Published var errorText: String?
