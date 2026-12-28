@@ -1,0 +1,41 @@
+workflows:
+  experimental-shuffle-ios:
+    name: AirCard Next - Experimental Shuffle
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      xcode: latest
+    scripts:
+      - name: Generate Xcode project
+        script: |
+          set -euo pipefail
+          xcodebuild -version
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          fi
+          xcodegen generate
+      - name: Run unit tests
+        script: |
+          set -euo pipefail
+          UDID="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; devices=json.load(sys.stdin)["devices"]; print(next(d["udid"] for runtime in sorted(devices,reverse=True) for d in devices[runtime] if d.get("isAvailable") and d["name"].startswith("iPhone")))')"
+          echo "Selected simulator: $UDID"
+          xcodebuild test -project AirCardNext.xcodeproj -scheme AirCardNext \
+            -configuration Debug -destination "platform=iOS Simulator,id=$UDID" \
+            -only-testing:AirCardNextTests CODE_SIGNING_ALLOWED=NO
+      - name: Build unsigned application
+        script: |
+          set -euo pipefail
+          xcodebuild build -project AirCardNext.xcodeproj -scheme AirCardNext \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO
+      - name: Package unsigned IPA
+        script: |
+          set -euo pipefail
+          mkdir -p dist/Payload
+          ditto DerivedData/Build/Products/Release-iphoneos/AirCardNext.app dist/Payload/AirCardNext.app
+          cd dist
+          zip -qry AirCardNext-Shuffle-experimental.ipa Payload
+          shasum -a 256 AirCardNext-Shuffle-experimental.ipa > sha256sums.txt
+    artifacts:
+      - dist/AirCardNext-Shuffle-experimental.ipa
+      - dist/sha256sums.txt
