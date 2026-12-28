@@ -132,7 +132,8 @@ final class AppModel: ObservableObject {
         backups = await Task.detached { store.backups() }.value
     }
 
-    func apply(pngData: Data, to card: WalletCard) async {
+    @discardableResult
+    func apply(pngData: Data, to card: WalletCard) async -> Bool {
         if UITestSeed.seedDownloadFlow {
             // Flow screenshots: simulate a successful write.
             busy = true
@@ -142,9 +143,9 @@ final class AppModel: ObservableObject {
             alertMessage = String(
                 format: L("Wrote %d files (sha256 %@…). Force-quit Wallet and reopen it to refresh the artwork."),
                 3, "abc123def456")
-            return
+            return true
         }
-        guard !busy else { return }
+        guard !busy else { return false }
         busy = true
         busyTitle = L("Writing") + " \(card.displayName)…"
         log = []
@@ -160,13 +161,17 @@ final class AppModel: ObservableObject {
         }.value
         busy = false
         log = collector.snapshot
+        let succeeded: Bool
         switch result {
         case .success(let applied):
+            succeeded = true
             alertMessage = String(format: L("Wrote %d files (sha256 %@…). Force-quit Wallet and reopen it to refresh the artwork."), applied.written, String(applied.artworkHash.prefix(12)))
         case .failure(let error):
+            succeeded = false
             alertMessage = L("Failed: ") + error.localizedDescription
         }
         await rescan(showSpinner: false)
+        return succeeded
     }
 
     func restore(_ entry: BackupEntry) async {

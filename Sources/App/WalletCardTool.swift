@@ -175,6 +175,13 @@ struct CardDetailView: View {
                     }
                     .disabled(model.busy)
 
+                    NavigationLink {
+                        ShuffleGalleryView(cardID: cardID)
+                    } label: {
+                        Label(L("Shuffle gallery"), systemImage: "shuffle")
+                    }
+                    .disabled(model.busy)
+
                     // Explicit entry for a card face downloaded in the
                     // Community tab; never auto-presented on appear.
                     if downloads.pendingImageURL != nil {
