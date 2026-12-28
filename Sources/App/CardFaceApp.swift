@@ -7,7 +7,7 @@ import SwiftUI
 
 @main
 struct FacetApp: App {
-    @StateObject private var model = AppModel()
+    @StateObject private var model = AppModel.shared
 
     init() {
         // Default to English; apply the in-app language choice before
